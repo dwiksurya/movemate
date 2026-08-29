@@ -1,0 +1,176 @@
+{
+  "program": "Full Body — 3 Days/Week",
+  "workouts": [
+    {
+      "name": "Full Body A",
+      "description": "Full body workout — Monday (PRD §8)",
+      "weekday": 1,
+      "exercises": [
+        {
+          "name": "Squat",
+          "exerciseDbId": null,
+          "expectedEquipment": "barbell",
+          "expectedTarget": "quads",
+          "mode": "reps",
+          "sets": 3,
+          "reps": 10,
+          "restSec": 60
+        },
+        {
+          "name": "Dumbbell Shoulder Press",
+          "exerciseDbId": null,
+          "expectedEquipment": "dumbbell",
+          "expectedTarget": "shoulders",
+          "mode": "reps",
+          "sets": 3,
+          "reps": 10,
+          "restSec": 60
+        },
+        {
+          "name": "Dumbbell Row",
+          "exerciseDbId": null,
+          "expectedEquipment": "dumbbell",
+          "expectedTarget": "lats",
+          "mode": "reps",
+          "sets": 3,
+          "reps": 10,
+          "restSec": 60
+        },
+        {
+          "name": "Biceps Curl",
+          "exerciseDbId": null,
+          "expectedEquipment": "dumbbell",
+          "expectedTarget": "biceps",
+          "mode": "reps",
+          "sets": 3,
+          "reps": 12,
+          "restSec": 45
+        },
+        {
+          "name": "Plank",
+          "exerciseDbId": null,
+          "expectedEquipment": "bodyweight",
+          "expectedTarget": "abs",
+          "mode": "duration",
+          "sets": 2,
+          "durationSec": 30,
+          "restSec": 30
+        }
+      ]
+    },
+    {
+      "name": "Full Body B",
+      "description": "Full body workout — Wednesday (PRD §9)",
+      "weekday": 3,
+      "exercises": [
+        {
+          "name": "Lunges",
+          "exerciseDbId": null,
+          "expectedEquipment": "bodyweight",
+          "expectedTarget": "quads",
+          "mode": "per_side",
+          "sets": 3,
+          "reps": 10,
+          "restSec": 60
+        },
+        {
+          "name": "Dumbbell Chest Press",
+          "exerciseDbId": null,
+          "expectedEquipment": "dumbbell",
+          "expectedTarget": "chest",
+          "mode": "reps",
+          "sets": 3,
+          "reps": 10,
+          "restSec": 60
+        },
+        {
+          "name": "Lateral Raise",
+          "exerciseDbId": null,
+          "expectedEquipment": "dumbbell",
+          "expectedTarget": "shoulders",
+          "mode": "reps",
+          "sets": 3,
+          "reps": 12,
+          "restSec": 45
+        },
+        {
+          "name": "Triceps Extension",
+          "exerciseDbId": null,
+          "expectedEquipment": "dumbbell",
+          "expectedTarget": "triceps",
+          "mode": "reps",
+          "sets": 3,
+          "reps": 12,
+          "restSec": 45
+        },
+        {
+          "name": "Sit-up",
+          "exerciseDbId": null,
+          "expectedEquipment": "bodyweight",
+          "expectedTarget": "abs",
+          "mode": "reps",
+          "sets": 3,
+          "reps": 12,
+          "restSec": 30
+        }
+      ]
+    },
+    {
+      "name": "Full Body C",
+      "description": "Full body workout — Friday (PRD §10)",
+      "weekday": 5,
+      "exercises": [
+        {
+          "name": "Dumbbell Deadlift",
+          "exerciseDbId": null,
+          "expectedEquipment": "dumbbell",
+          "expectedTarget": "hamstrings",
+          "mode": "reps",
+          "sets": 3,
+          "reps": 10,
+          "restSec": 60
+        },
+        {
+          "name": "Dumbbell Row",
+          "exerciseDbId": null,
+          "expectedEquipment": "dumbbell",
+          "expectedTarget": "lats",
+          "mode": "reps",
+          "sets": 3,
+          "reps": 10,
+          "restSec": 60
+        },
+        {
+          "name": "Shoulder Press",
+          "exerciseDbId": null,
+          "expectedEquipment": "dumbbell",
+          "expectedTarget": "shoulders",
+          "mode": "reps",
+          "sets": 3,
+          "reps": 10,
+          "restSec": 60
+        },
+        {
+          "name": "Hammer Curl",
+          "exerciseDbId": null,
+          "expectedEquipment": "dumbbell",
+          "expectedTarget": "biceps",
+          "mode": "reps",
+          "sets": 3,
+          "reps": 12,
+          "restSec": 45
+        },
+        {
+          "name": "Leg Raise",
+          "exerciseDbId": null,
+          "expectedEquipment": "bodyweight",
+          "expectedTarget": "abs",
+          "mode": "reps",
+          "sets": 3,
+          "reps": 10,
+          "restSec": 30
+        }
+      ]
+    }
+  ]
+}

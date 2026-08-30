@@ -239,6 +239,9 @@ class PlayerStateMachine {
 
   bool get _canAct => _started && !_finished;
 
+  /// True while the user paused the workout (PRD §24).
+  bool get paused => _paused;
+
   void _enter(int index, {Duration? remainingOverride}) {
     _index = index;
     final step = queue[index];

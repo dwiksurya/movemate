@@ -1,6 +1,8 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../domain/model/models.dart';
 import '../../domain/player/player_step.dart';
@@ -18,6 +20,20 @@ class PlayerScreen extends ConsumerStatefulWidget {
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   bool _navigatingToSummary = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Keep the screen alive mid-set (PRD §25). The timestamp-based timer
+    // stays correct even if the OS still puts the app to sleep.
+    WakelockPlus.enable();
+  }
+
+  @override
+  void dispose() {
+    WakelockPlus.disable();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -83,13 +99,19 @@ class _StepBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final step = snapshot.currentStep;
+    final images = ref.watch(playerControllerProvider).exerciseImageUrls;
+    final imageUrl =
+        step.exerciseIndex >= 0 && step.exerciseIndex < images.length
+            ? images[step.exerciseIndex]
+            : null;
 
     return Column(
       children: [
         Expanded(
           child: switch (step) {
             PrepStep s => _PrepView(step: s, remaining: snapshot.remaining),
-            WorkStep s => _WorkView(step: s),
+            WorkStep s =>
+              _WorkView(step: s, imageUrl: imageUrl, remaining: snapshot.remaining),
             RestStep s => _RestView(step: s, remaining: snapshot.remaining),
             CompletedStep() => const Center(child: CircularProgressIndicator()),
           },
@@ -147,14 +169,19 @@ class _PrepView extends StatelessWidget {
 
 class _WorkView extends ConsumerWidget {
   final WorkStep step;
+  final String? imageUrl;
+  final Duration remaining;
 
-  const _WorkView({required this.step});
+  const _WorkView({
+    required this.step,
+    required this.imageUrl,
+    required this.remaining,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final remaining = ref.watch(playerControllerProvider).snapshot?.remaining ??
-        Duration.zero;
+    final controller = ref.read(playerControllerProvider.notifier);
 
     final sideLabel = switch (step.side) {
       Side.left => 'LEFT',
@@ -162,12 +189,12 @@ class _WorkView extends ConsumerWidget {
       Side.none => null,
     };
 
-    return Center(
+    return SingleChildScrollView(
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          const SizedBox(height: 24),
           _PhaseLabel('SET ${step.setNumber} OF ${step.totalSets}'),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(step.exerciseName,
               style: theme.textTheme.headlineMedium,
               textAlign: TextAlign.center),
@@ -175,10 +202,10 @@ class _WorkView extends ConsumerWidget {
             const SizedBox(height: 8),
             Chip(label: Text(sideLabel)),
           ],
-          const SizedBox(height: 32),
+          _ExerciseImage(imageUrl: imageUrl),
           if (step.isTimed) ...[
             Text(_format(remaining), style: theme.textTheme.displayLarge),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 48),
               child: LinearProgressIndicator(
@@ -193,15 +220,43 @@ class _WorkView extends ConsumerWidget {
           ] else ...[
             Text('${step.targetReps ?? 0} REPS',
                 style: theme.textTheme.displayLarge),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
             FilledButton.icon(
-              onPressed: () =>
-                  ref.read(playerControllerProvider.notifier).completeSet(),
+              onPressed: controller.completeSet,
               icon: const Icon(Icons.check),
-              label: const Text('Complete Set'),
+              label: Text(step.isPerSide
+                  ? 'Complete ${sideLabel ?? ''}'.trim()
+                  : 'Complete Set'),
             ),
           ],
+          const SizedBox(height: 24),
         ],
+      ),
+    );
+  }
+}
+
+/// Exercise animation/image area (PRD §18). Rendered purely from the local
+/// image cache — the player never touches the network (PRD §46).
+class _ExerciseImage extends StatelessWidget {
+  final String? imageUrl;
+
+  const _ExerciseImage({required this.imageUrl});
+
+  @override
+  Widget build(BuildContext context) {
+    if (imageUrl == null || imageUrl!.isEmpty) return const SizedBox(height: 8);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: CachedNetworkImage(
+          imageUrl: imageUrl!,
+          height: 180,
+          fit: BoxFit.contain,
+          placeholder: (_, _) => const SizedBox(height: 180, width: 180),
+          errorWidget: (_, _, _) => const SizedBox(height: 8),
+        ),
       ),
     );
   }
@@ -266,6 +321,11 @@ class _BottomControls extends ConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
+          IconButton.filledTonal(
+            onPressed: paused ? null : controller.previous,
+            icon: const Icon(Icons.skip_previous),
+            tooltip: 'Previous',
+          ),
           IconButton.filledTonal(
             onPressed: paused ? null : controller.pause,
             icon: const Icon(Icons.pause),

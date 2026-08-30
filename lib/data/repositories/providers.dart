@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../db/database.dart';
 import '../seed/seed_loader.dart';
 import 'session_repository.dart';
+import 'settings_repository.dart';
 import 'workout_repository.dart';
 
 /// App-wide database instance; opened lazily on first use.
@@ -18,28 +19,44 @@ final workoutRepositoryProvider =
 final sessionRepositoryProvider =
     Provider<SessionRepository>((ref) => SessionRepository(ref.watch(appDatabaseProvider)));
 
+final settingsRepositoryProvider =
+    Provider<SettingsRepository>((ref) => SettingsRepository(ref.watch(appDatabaseProvider)));
+
 /// Runs the default-program seed exactly once per install (PRD §43).
 final seedProvider = FutureProvider<void>((ref) async {
   await SeedLoader.seedFromAssets(ref.watch(appDatabaseProvider));
 });
 
-/// Player configuration read from user settings (PRD §23 defaults for M0;
-/// settings UI arrives in M3).
+/// Player configuration read from user settings (PRD §23/§26; defaults per
+/// PRD §26: countdown, sound, and vibration all ON).
 class PlayerSettings {
   final bool prepEnabled;
   final int prepSeconds;
+  final bool soundEnabled;
+  final bool vibrationEnabled;
 
-  const PlayerSettings({required this.prepEnabled, required this.prepSeconds});
+  const PlayerSettings({
+    required this.prepEnabled,
+    required this.prepSeconds,
+    required this.soundEnabled,
+    required this.vibrationEnabled,
+  });
 }
 
-final playerSettingsProvider = FutureProvider<PlayerSettings>((ref) async {
-  final db = ref.watch(appDatabaseProvider);
-  final rows = await db.select(db.appSettings).get();
-  final map = {for (final r in rows) r.key: r.value};
+/// Parses the raw `app_settings` key-value map into [PlayerSettings].
+/// Missing keys keep the PRD §23/§26 defaults (countdown/sound/vibration ON,
+/// 5-second prep).
+PlayerSettings parsePlayerSettings(Map<String, String> map) {
   return PlayerSettings(
-    prepEnabled: map['prep_enabled'] != '0',
-    prepSeconds: int.tryParse(map['prep_seconds'] ?? '') ?? 5,
+    prepEnabled: map[SettingsRepository.prepEnabledKey] != '0',
+    prepSeconds: int.tryParse(map[SettingsRepository.prepSecondsKey] ?? '') ?? 5,
+    soundEnabled: map[SettingsRepository.soundEnabledKey] != '0',
+    vibrationEnabled: map[SettingsRepository.vibrationEnabledKey] != '0',
   );
+}
+
+final playerSettingsProvider = StreamProvider<PlayerSettings>((ref) {
+  return ref.watch(settingsRepositoryProvider).watchAll().map(parsePlayerSettings);
 });
 
 /// Active session, if a workout is currently running.

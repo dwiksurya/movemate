@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/repositories/providers.dart';
 import '../../data/repositories/session_repository.dart';
 import '../../data/repositories/workout_repository.dart';
+import '../../domain/model/models.dart';
+import '../../domain/player/player_step.dart';
 import '../../domain/player/queue_builder.dart';
 import '../../domain/player/state_machine.dart';
+import 'player_feedback.dart';
 
 /// UI-facing player state; `active == false` means no workout is running.
 class PlayerUiState {
@@ -15,11 +18,16 @@ class PlayerUiState {
   final String? workoutName;
   final PlayerSnapshot? snapshot;
 
+  /// Catalog image per exercise index, for the player animation area
+  /// (PRD §18). Null for unresolved exercises.
+  final List<String?> exerciseImageUrls;
+
   const PlayerUiState({
     this.active = false,
     this.sessionId,
     this.workoutName,
     this.snapshot,
+    this.exerciseImageUrls = const [],
   });
 
   static const idle = PlayerUiState();
@@ -41,10 +49,19 @@ class PlayerController extends Notifier<PlayerUiState> {
   String? _sessionId;
   List<String> _exerciseIds = const [];
   int _lastPersistedStep = -1;
+  PlayerFeedback? _feedback;
+
+  /// Last (stepIndex, whole second) the countdown beep was emitted for —
+  /// guards the 3-2-1 cue against the 250 ms ticker (PRD §22/§26).
+  int _lastTickStep = -1;
+  int _lastTickSecond = -1;
 
   @override
   PlayerUiState build() {
-    ref.onDispose(_stopTicker);
+    ref.onDispose(() {
+      _stopTicker();
+      _feedback?.dispose();
+    });
     return PlayerUiState.idle;
   }
 
@@ -121,6 +138,8 @@ class PlayerController extends Notifier<PlayerUiState> {
     _machine = null;
     _sessionId = null;
     _lastPersistedStep = -1;
+    _feedback?.dispose();
+    _feedback = null;
     ref.read(lastSessionSummaryProvider.notifier).state = null;
     state = PlayerUiState.idle;
   }
@@ -149,6 +168,14 @@ class PlayerController extends Notifier<PlayerUiState> {
       onEvent: _handleEvent,
     );
     _lastPersistedStep = -1;
+    _lastTickStep = -1;
+    _lastTickSecond = -1;
+    _feedback?.dispose();
+    _feedback = PlayerFeedback(
+      soundEnabled: settings.soundEnabled,
+      vibrationEnabled: settings.vibrationEnabled,
+    );
+    final imageUrls = await _exerciseImageUrls(detail.exercises);
 
     if (restore != null) {
       _sessionId = (await ref.read(sessionRepositoryProvider).activeSession())?.id;
@@ -168,7 +195,26 @@ class PlayerController extends Notifier<PlayerUiState> {
       sessionId: _sessionId,
       workoutName: detail.workout.name,
       snapshot: _machine!.snapshot,
+      exerciseImageUrls: imageUrls,
     );
+  }
+
+  /// Catalog image per exercise, resolved from the local cache so the player
+  /// never touches the network (PRD §46).
+  Future<List<String?>> _exerciseImageUrls(List<WorkoutExercise> exercises) async {
+    final db = ref.read(appDatabaseProvider);
+    final ids = [
+      for (final e in exercises)
+        if (e.exerciseDbId != null) e.exerciseDbId!,
+    ];
+    if (ids.isEmpty) return List.filled(exercises.length, null);
+    final rows =
+        await (db.select(db.exercisesCache)..where((t) => t.id.isIn(ids))).get();
+    final byId = {for (final r in rows) r.id: r.imageUrl};
+    return [
+      for (final e in exercises)
+        e.exerciseDbId == null ? null : byId[e.exerciseDbId],
+    ];
   }
 
   void _handleEvent(PlayerEvent event) {
@@ -185,12 +231,33 @@ class PlayerController extends Notifier<PlayerUiState> {
               reps: ws.targetReps,
               durationSec: ws.targetDurationSec,
             ));
-      case PlayerEventType.workoutFinished:
-        unawaited(_closeSession());
+        _announceSetDone();
       case PlayerEventType.prepFinished:
+        _feedback?.play(PlayerSound.start);
+        _feedback?.vibrate(VibrationStrength.medium);
       case PlayerEventType.restFinished:
-        break;
+        _feedback?.play(PlayerSound.restEnd);
+        _feedback?.vibrate(VibrationStrength.medium);
+      case PlayerEventType.workoutFinished:
+        _feedback?.play(PlayerSound.complete);
+        _feedback?.vibrate(VibrationStrength.heavy);
+        unawaited(_closeSession());
     }
+  }
+
+  /// Plays the set-completed cue once the whole set is finished — for
+  /// per-side exercises only after the RIGHT side (PRD §21/§26).
+  void _announceSetDone() {
+    final machine = _machine;
+    if (machine == null) return;
+    final queue = machine.queue;
+    // The event fires while the completed step is still current.
+    final nextIsWork =
+        machine.snapshot.stepIndex + 1 < queue.length &&
+            queue[machine.snapshot.stepIndex + 1] is WorkStep;
+    if (nextIsWork) return; // per-side: left half of the set just ended
+    _feedback?.play(PlayerSound.beep);
+    _feedback?.vibrate(VibrationStrength.medium);
   }
 
   Future<void> _closeSession() async {
@@ -215,6 +282,7 @@ class PlayerController extends Notifier<PlayerUiState> {
       sessionId: sid,
       workoutName: state.workoutName,
       snapshot: machine.snapshot,
+      exerciseImageUrls: state.exerciseImageUrls,
     );
   }
 
@@ -224,8 +292,31 @@ class PlayerController extends Notifier<PlayerUiState> {
     // clock inside the state machine (PLAN §3.3).
     _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) {
       _machine?.tick();
+      _emitCountdownTicks();
       _syncState();
     });
+  }
+
+  /// Beeps the last 3 seconds of prep / timed work / rest (PRD §22's
+  /// 3-2-1 and PRD §26's countdown feedback).
+  void _emitCountdownTicks() {
+    final machine = _machine;
+    final feedback = _feedback;
+    if (machine == null || feedback == null || machine.paused) return;
+    final snap = machine.snapshot;
+    if (snap.currentStep.duration == Duration.zero) return;
+    final sec = snap.remaining.inSeconds;
+    if (snap.stepIndex != _lastTickStep) {
+      // Entered a new step — remember the starting second without beeping.
+      _lastTickStep = snap.stepIndex;
+      _lastTickSecond = sec;
+      return;
+    }
+    if (sec != _lastTickSecond && sec >= 1 && sec <= 3) {
+      feedback.play(PlayerSound.tick);
+      feedback.vibrate(VibrationStrength.tick);
+    }
+    _lastTickSecond = sec;
   }
 
   void _stopTicker() {
@@ -242,6 +333,7 @@ class PlayerController extends Notifier<PlayerUiState> {
       sessionId: _sessionId,
       workoutName: state.workoutName,
       snapshot: snap,
+      exerciseImageUrls: state.exerciseImageUrls,
     );
     final stepChanged = snap.stepIndex != _lastPersistedStep;
     if ((persist || stepChanged) && _sessionId != null) {

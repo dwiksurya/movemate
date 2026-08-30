@@ -108,13 +108,35 @@ class _StepBody extends ConsumerWidget {
     return Column(
       children: [
         Expanded(
-          child: switch (step) {
-            PrepStep s => _PrepView(step: s, remaining: snapshot.remaining),
-            WorkStep s =>
-              _WorkView(step: s, imageUrl: imageUrl, remaining: snapshot.remaining),
-            RestStep s => _RestView(step: s, remaining: snapshot.remaining),
-            CompletedStep() => const Center(child: CircularProgressIndicator()),
-          },
+          // Fade/slide between phases (prep → work → rest) instead of a hard
+          // cut — M5 polish (PLAN §5 M5: animasi transisi player).
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.04),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: KeyedSubtree(
+              key: ValueKey(
+                  '${step.runtimeType}-${step.exerciseIndex}-${step.setNumber}-${step is WorkStep ? step.side.name : ''}'),
+              child: switch (step) {
+                PrepStep s => _PrepView(step: s, remaining: snapshot.remaining),
+                WorkStep s => _WorkView(
+                    step: s, imageUrl: imageUrl, remaining: snapshot.remaining),
+                RestStep s => _RestView(step: s, remaining: snapshot.remaining),
+                CompletedStep() => const Center(
+                    child: CircularProgressIndicator()),
+              },
+            ),
+          ),
         ),
         _BottomControls(
           paused: snapshot.paused,

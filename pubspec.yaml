@@ -33,6 +33,11 @@ dependencies:
   audioplayers: ^6.4.0
   wakelock_plus: ^1.3.0
 
+  # Workout reminders (M5, PRD §36)
+  flutter_local_notifications: ^19.0.1
+  timezone: ^0.10.0
+  flutter_timezone: ^5.1.0
+
   # Utils
   uuid: ^4.5.1
 

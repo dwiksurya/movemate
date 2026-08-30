@@ -181,7 +181,7 @@ class _WorkoutEditScreenState extends ConsumerState<WorkoutEditScreen> {
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: _exercises.length,
                     buildDefaultDragHandles: false,
-                    onReorder: _reorder,
+                    onReorderItem: _reorder,
                     itemBuilder: (context, index) {
                       final e = _exercises[index];
                       return Card(
@@ -217,7 +217,6 @@ class _WorkoutEditScreenState extends ConsumerState<WorkoutEditScreen> {
 
   void _reorder(int oldIndex, int newIndex) {
     setState(() {
-      if (newIndex > oldIndex) newIndex--;
       final e = _exercises.removeAt(oldIndex);
       _exercises.insert(newIndex, e);
     });

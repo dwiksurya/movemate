@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme.dart';
+import '../../data/notifications/reminder_coordinator.dart';
 import '../../data/repositories/providers.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../history/history_providers.dart';
 
-/// Profile tab — statistics (PRD §37), timer & feedback preferences
-/// (PRD §23/§26); reminders arrive in M5.
+/// Profile tab (PRD §48 "User profile"): name, statistics (§37), reminders
+/// (§36), appearance, and timer & feedback preferences (§23/§26).
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -24,8 +26,23 @@ class ProfileScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text('Failed to load settings: $e')),
         data: (s) {
           final repo = ref.read(settingsRepositoryProvider);
+          final userName = ref.watch(userNameProvider).valueOrNull;
           return ListView(
             children: [
+              _SectionHeader('Profile'),
+              ListTile(
+                leading: const Icon(Icons.person),
+                title: Text(
+                  userName ?? 'Set your name',
+                  style: userName == null
+                      ? theme.textTheme.bodyLarge
+                          ?.copyWith(color: theme.colorScheme.outline)
+                      : null,
+                ),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: () => _editName(context, ref),
+              ),
+              const SizedBox(height: 8),
               _SectionHeader('Progress'),
               stats.maybeWhen(
                 data: (st) => Padding(
@@ -47,6 +64,10 @@ class ProfileScreen extends ConsumerWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/workouts/history'),
               ),
+              const SizedBox(height: 8),
+              const _ReminderSection(),
+              const SizedBox(height: 8),
+              const _ThemeSection(),
               const SizedBox(height: 8),
               _SectionHeader('Timer'),
               SwitchListTile(
@@ -103,6 +124,164 @@ class ProfileScreen extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+
+  Future<void> _editName(BuildContext context, WidgetRef ref) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    final controller = TextEditingController(
+        text: ref.read(userNameProvider).valueOrNull ?? '');
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Your name'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(hintText: 'e.g. Alex'),
+          onSubmitted: (v) => Navigator.of(context).pop(v),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (name == null) return;
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      await repo.remove(SettingsRepository.userNameKey);
+    } else {
+      await repo.setString(SettingsRepository.userNameKey, trimmed);
+    }
+  }
+}
+
+/// Raw `user_name` setting as a simple stream (null when unset).
+final userNameProvider = StreamProvider<String?>((ref) {
+  return ref.watch(settingsRepositoryProvider).watchAll().map(
+        (s) => s[SettingsRepository.userNameKey],
+      );
+});
+
+/// Workout reminder preferences (PRD §36). The actual scheduling lives in
+/// [reminderSyncProvider]; enabling here just requests permission and flips
+/// the setting.
+class _ReminderSection extends ConsumerWidget {
+  const _ReminderSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final repo = ref.read(settingsRepositoryProvider);
+    final config = ref.watch(reminderConfigProvider).valueOrNull ??
+        ReminderConfig.defaults;
+    final theme = Theme.of(context);
+
+    String timeLabel(int minutes) =>
+        '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionHeader('Reminders'),
+        SwitchListTile(
+          secondary: const Icon(Icons.notifications_outlined),
+          title: const Text('Workout reminder'),
+          subtitle: const Text('Remind me on scheduled workout days'),
+          value: config.enabled,
+          onChanged: (v) async {
+            if (!v) {
+              await repo.setBool(SettingsRepository.reminderEnabledKey, false);
+              return;
+            }
+            // Lightweight onboarding (PRD §36): the OS permission dialog IS
+            // the ask; nothing more intrusive is shown.
+            final granted =
+                await ref.read(notificationServiceProvider).ensurePermission();
+            if (!granted) return;
+            await repo.setBool(SettingsRepository.reminderEnabledKey, true);
+          },
+        ),
+        if (config.enabled) ...[
+          ListTile(
+            leading: const SizedBox(width: 24),
+            title: const Text('Workout time'),
+            subtitle: Text('When you plan to start'),
+            trailing: Text(
+              timeLabel(config.workoutTimeMinutes),
+              style: theme.textTheme.titleMedium,
+            ),
+            onTap: () async {
+              final picked = await showTimePicker(
+                context: context,
+                initialTime: TimeOfDay(
+                  hour: config.workoutTimeMinutes ~/ 60,
+                  minute: config.workoutTimeMinutes % 60,
+                ),
+              );
+              if (picked != null) {
+                await repo.setInt(SettingsRepository.workoutTimeMinKey,
+                    picked.hour * 60 + picked.minute);
+              }
+            },
+          ),
+          ListTile(
+            leading: const SizedBox(width: 24),
+            title: const Text('Remind me'),
+            trailing: SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 0, label: Text('On time')),
+                ButtonSegment(value: 15, label: Text('15m')),
+                ButtonSegment(value: 30, label: Text('30m')),
+                ButtonSegment(value: 60, label: Text('1h')),
+              ],
+              selected: {config.offsetMinutes},
+              onSelectionChanged: (selection) => repo.setInt(
+                  SettingsRepository.reminderOffsetMinKey, selection.first),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Appearance selector (dark mode — PRD §48 nice-to-have).
+class _ThemeSection extends ConsumerWidget {
+  const _ThemeSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final repo = ref.read(settingsRepositoryProvider);
+    final current =
+        ref.watch(themeModeProvider).valueOrNull ?? ThemeMode.system;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _SectionHeader('Appearance'),
+        ListTile(
+          leading: const Icon(Icons.brightness_6),
+          title: const Text('Theme'),
+          trailing: SegmentedButton<ThemeMode>(
+            segments: const [
+              ButtonSegment(value: ThemeMode.system, label: Text('Auto')),
+              ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+              ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+            ],
+            selected: {current},
+            onSelectionChanged: (selection) => repo.setString(
+                SettingsRepository.themeModeKey, selection.first.name),
+          ),
+        ),
+      ],
     );
   }
 }

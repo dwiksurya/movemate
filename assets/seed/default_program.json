@@ -8,7 +8,7 @@
       "exercises": [
         {
           "name": "Squat",
-          "exerciseDbId": null,
+          "exerciseDbId": "exr_41n2hmGR8WuVfe1U",
           "expectedEquipment": "barbell",
           "expectedTarget": "quads",
           "mode": "reps",
@@ -18,7 +18,7 @@
         },
         {
           "name": "Dumbbell Shoulder Press",
-          "exerciseDbId": null,
+          "exerciseDbId": "exr_41n2hs6camM22yBG",
           "expectedEquipment": "dumbbell",
           "expectedTarget": "shoulders",
           "mode": "reps",
@@ -28,7 +28,7 @@
         },
         {
           "name": "Dumbbell Row",
-          "exerciseDbId": null,
+          "exerciseDbId": "exr_41n2hY9EdwkdGz9a",
           "expectedEquipment": "dumbbell",
           "expectedTarget": "lats",
           "mode": "reps",
@@ -38,7 +38,7 @@
         },
         {
           "name": "Biceps Curl",
-          "exerciseDbId": null,
+          "exerciseDbId": "exr_41n2hc2VrB8ofxrW",
           "expectedEquipment": "dumbbell",
           "expectedTarget": "biceps",
           "mode": "reps",
@@ -48,7 +48,7 @@
         },
         {
           "name": "Plank",
-          "exerciseDbId": null,
+          "exerciseDbId": "exr_41n2hXQw5yAbbXL8",
           "expectedEquipment": "bodyweight",
           "expectedTarget": "abs",
           "mode": "duration",
@@ -65,7 +65,7 @@
       "exercises": [
         {
           "name": "Lunges",
-          "exerciseDbId": null,
+          "exerciseDbId": "exr_41n2hYXWwoxiUk57",
           "expectedEquipment": "bodyweight",
           "expectedTarget": "quads",
           "mode": "per_side",
@@ -75,7 +75,7 @@
         },
         {
           "name": "Dumbbell Chest Press",
-          "exerciseDbId": null,
+          "exerciseDbId": "exr_41n2hNXJadYcfjnd",
           "expectedEquipment": "dumbbell",
           "expectedTarget": "chest",
           "mode": "reps",
@@ -85,7 +85,7 @@
         },
         {
           "name": "Lateral Raise",
-          "exerciseDbId": null,
+          "exerciseDbId": "exr_41n2hjuGpcex14w7",
           "expectedEquipment": "dumbbell",
           "expectedTarget": "shoulders",
           "mode": "reps",
@@ -95,7 +95,7 @@
         },
         {
           "name": "Triceps Extension",
-          "exerciseDbId": null,
+          "exerciseDbId": "exr_41n2hdHtZrMPkcqY",
           "expectedEquipment": "dumbbell",
           "expectedTarget": "triceps",
           "mode": "reps",
@@ -105,7 +105,7 @@
         },
         {
           "name": "Sit-up",
-          "exerciseDbId": null,
+          "exerciseDbId": "exr_41n2hskeb9dXgBoC",
           "expectedEquipment": "bodyweight",
           "expectedTarget": "abs",
           "mode": "reps",
@@ -122,7 +122,7 @@
       "exercises": [
         {
           "name": "Dumbbell Deadlift",
-          "exerciseDbId": null,
+          "exerciseDbId": "exr_41n2hcw2FN534HcA",
           "expectedEquipment": "dumbbell",
           "expectedTarget": "hamstrings",
           "mode": "reps",
@@ -132,7 +132,7 @@
         },
         {
           "name": "Dumbbell Row",
-          "exerciseDbId": null,
+          "exerciseDbId": "exr_41n2hY9EdwkdGz9a",
           "expectedEquipment": "dumbbell",
           "expectedTarget": "lats",
           "mode": "reps",
@@ -142,7 +142,7 @@
         },
         {
           "name": "Shoulder Press",
-          "exerciseDbId": null,
+          "exerciseDbId": "exr_41n2hMRXm49mM62z",
           "expectedEquipment": "dumbbell",
           "expectedTarget": "shoulders",
           "mode": "reps",
@@ -152,7 +152,7 @@
         },
         {
           "name": "Hammer Curl",
-          "exerciseDbId": null,
+          "exerciseDbId": "exr_41n2hgCHNgtVLHna",
           "expectedEquipment": "dumbbell",
           "expectedTarget": "biceps",
           "mode": "reps",
@@ -162,7 +162,7 @@
         },
         {
           "name": "Leg Raise",
-          "exerciseDbId": null,
+          "exerciseDbId": "exr_41n2hqfZb8UHBvB9",
           "expectedEquipment": "bodyweight",
           "expectedTarget": "abs",
           "mode": "reps",

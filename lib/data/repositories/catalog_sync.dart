@@ -48,12 +48,15 @@ class CatalogSyncController extends Notifier<CatalogSyncState> {
     }
   }
 
-  /// Triggers a sync once if the catalog was never downloaded.
-  Future<void> syncIfNeverSynced() async {
+  /// Triggers a sync once if the catalog was never downloaded, then keeps
+  /// the curated seed matches up to date (PLAN §4.2 — cheap and idempotent).
+  Future<void> ensureReady() async {
     final repo = ref.read(exerciseCatalogRepositoryProvider);
     if (await repo.lastSyncedAt() == null) {
       await sync();
+      return; // sync() already backfills.
     }
+    await repo.backfillSeedMatchesFromAssets();
   }
 }
 

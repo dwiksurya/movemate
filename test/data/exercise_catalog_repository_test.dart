@@ -16,44 +16,42 @@ class FakeCatalogApi implements ExerciseDbApi {
   bool get hasApiKey => true;
 
   @override
-  Future<List<CatalogExercise>> listExercises({
+  Future<CatalogPage> listExercises({
     int? limit,
-    int? offset,
+    String? after,
     String? name,
     String? bodyPart,
     String? equipment,
     String? target,
   }) async =>
-      items;
+      CatalogPage(
+        items: items,
+        nextCursor: null,
+        hasNextPage: false,
+        total: items.length,
+      );
 
   @override
   Future<CatalogExercise> getExercise(String id) async {
     requestedDetailIds.add(id);
     return items.firstWhere((e) => e.id == id);
   }
-
-  @override
-  Future<List<String>> bodyPartList() async => const [];
-
-  @override
-  Future<List<String>> equipmentList() async => const [];
-
-  @override
-  Future<List<String>> targetList() async => const [];
 }
 
 CatalogExercise _item(String id, String name,
-    {String? bodyPart = 'waist', String? target = 'abs', String? equipment}) {
+    {String? bodyPart = 'WAIST', String? target = 'ABS', String? equipment}) {
   return CatalogExercise(
     id: id,
     name: name,
     bodyPart: bodyPart,
     target: target,
-    equipment: equipment ?? 'bodyweight',
-    gifUrl: 'http://example.com/$id.gif',
+    equipment: equipment ?? 'BODY WEIGHT',
+    imageUrl: 'https://cdn.example.com/$id.jpg',
+    videoUrl: null,
     secondaryMuscles: const [],
     instructions: const ['Do the thing.'],
     tips: null,
+    overview: null,
   );
 }
 
@@ -68,6 +66,7 @@ Future<void> _insertCacheRow(
           id: id,
           name: name,
           bodyPart: Value(bodyPart),
+          imageUrl: const Value('https://cdn.example.com/x.jpg'),
           fetchedAt: DateTime.now(),
         ),
       );
@@ -106,6 +105,21 @@ void main() {
       expect(rows.length, 3);
       expect(rows.firstWhere((r) => r.id == '1').name, 'Alpha v2');
     });
+
+    test('stores media columns from the v2 shape', () async {
+      final repo = ExerciseCatalogRepository(
+        db: db,
+        api: FakeCatalogApi([_item('9', 'Plank')]),
+      );
+      await repo.syncCatalog();
+
+      final row = await (db.select(db.exercisesCache)
+            ..where((t) => t.id.equals('9')))
+          .getSingle();
+      expect(row.imageUrl, 'https://cdn.example.com/9.jpg');
+      expect(row.bodyPart, 'WAIST');
+      expect(row.instructions, 'Do the thing.');
+    });
   });
 
   group('ExerciseCatalogRepository.watchLibrary', () {
@@ -113,19 +127,18 @@ void main() {
 
     setUp(() async {
       repo = ExerciseCatalogRepository(db: db, api: FakeCatalogApi(const []));
-      await _insertCacheRow(db, id: '1', name: 'Alpha squat', bodyPart: 'legs');
-      await _insertCacheRow(db, id: '2', name: 'Beta curl', bodyPart: 'arms');
-      await _insertCacheRow(db, id: '3', name: 'Gamma squat', bodyPart: 'legs');
+      await _insertCacheRow(db, id: '1', name: 'Alpha squat', bodyPart: 'LEGS');
+      await _insertCacheRow(db, id: '2', name: 'Beta curl', bodyPart: 'ARMS');
+      await _insertCacheRow(db, id: '3', name: 'Gamma squat', bodyPart: 'LEGS');
     });
 
     test('free-text search on name', () async {
-      final rows =
-          await repo.watchLibrary(query: 'squat').first;
+      final rows = await repo.watchLibrary(query: 'squat').first;
       expect(rows.map((r) => r.name), ['Alpha squat', 'Gamma squat']);
     });
 
     test('body part filter', () async {
-      final rows = await repo.watchLibrary(bodyPart: 'arms').first;
+      final rows = await repo.watchLibrary(bodyPart: 'ARMS').first;
       expect(rows.map((r) => r.name), ['Beta curl']);
     });
 
@@ -138,7 +151,7 @@ void main() {
     test('distinct filter values come from the cache', () async {
       final values =
           await repo.watchDistinctValues((row) => row.bodyPart).first;
-      expect(values, ['arms', 'legs']);
+      expect(values, ['ARMS', 'LEGS']);
     });
   });
 
@@ -177,8 +190,7 @@ void main() {
       await SeedLoader.seedFromString(db, seedJson);
 
       final repo = ExerciseCatalogRepository(db: db, api: FakeCatalogApi([]));
-      final matched = await repo
-          .backfillSeedMatches({'plank': 'cat-9000'});
+      final matched = await repo.backfillSeedMatches({'plank': 'cat-9000'});
 
       expect(matched, 1);
       final rows = await db.select(db.workoutExercises).get();

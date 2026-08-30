@@ -88,19 +88,21 @@ class SetResults extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-/// Mirror of the ExerciseDB catalog used for offline rendering (PRD §46).
-/// Populated in M1.
+/// Mirror of the ExerciseDB v2 catalog used for offline rendering (PRD §46).
+/// Populated by the M1 sync.
 @DataClassName('ExerciseCacheRow')
 class ExercisesCache extends Table {
-  TextColumn get id => text()(); // ExerciseDB id
+  TextColumn get id => text()(); // ExerciseDB id (exr_…)
   TextColumn get name => text()();
-  TextColumn get bodyPart => text().nullable()();
-  TextColumn get target => text().nullable()();
-  TextColumn get equipment => text().nullable()();
-  TextColumn get gifUrl => text().nullable()();
-  TextColumn get instructions => text().nullable()();
+  TextColumn get bodyPart => text().nullable()(); // bodyParts.first
+  TextColumn get target => text().nullable()(); // targetMuscles.first
+  TextColumn get equipment => text().nullable()(); // equipments.first
+  TextColumn get imageUrl => text().nullable()();
+  TextColumn get videoUrl => text().nullable()();
+  TextColumn get instructions => text().nullable()(); // newline-separated
   TextColumn get secondaryMuscles => text().nullable()(); // JSON list
   TextColumn get tips => text().nullable()();
+  TextColumn get overview => text().nullable()();
   DateTimeColumn get fetchedAt => dateTime()();
 
   @override

@@ -1,3 +1,17 @@
 {
-  "_comment": "Curated seed exercise -> ExerciseDB catalog id map (PRD 45). Filled after first catalog sync; keys are lowercase workout-exercise names.",
+  "_comment": "Curated seed exercise -> ExerciseDB v2 catalog id map (PRD 45). Each pair verified manually against the live catalog (equipment + target muscle) on 2026-08-30. Keys are lowercase workout-exercise names. Backfilled after catalog sync (PLAN 4.2).",
+  "squat": "exr_41n2hmGR8WuVfe1U",
+  "dumbbell shoulder press": "exr_41n2hs6camM22yBG",
+  "dumbbell row": "exr_41n2hY9EdwkdGz9a",
+  "biceps curl": "exr_41n2hc2VrB8ofxrW",
+  "plank": "exr_41n2hXQw5yAbbXL8",
+  "lunges": "exr_41n2hYXWwoxiUk57",
+  "dumbbell chest press": "exr_41n2hNXJadYcfjnd",
+  "lateral raise": "exr_41n2hjuGpcex14w7",
+  "triceps extension": "exr_41n2hdHtZrMPkcqY",
+  "sit-up": "exr_41n2hskeb9dXgBoC",
+  "dumbbell deadlift": "exr_41n2hcw2FN534HcA",
+  "shoulder press": "exr_41n2hMRXm49mM62z",
+  "hammer curl": "exr_41n2hgCHNgtVLHna",
+  "leg raise": "exr_41n2hqfZb8UHBvB9"
 }

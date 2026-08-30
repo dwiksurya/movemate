@@ -49,11 +49,12 @@ class SeedLoader {
         final exercises = (w['exercises'] as List).cast<Map<String, dynamic>>();
         var order = 0;
         for (final e in exercises) {
+          final exerciseDbId = e['exerciseDbId'] as String?;
           await db.into(db.workoutExercises).insert(
                 WorkoutExercisesCompanion.insert(
                   id: _uuid.v4(),
                   workoutId: workoutId,
-                  exerciseDbId: Value(e['exerciseDbId'] as String?),
+                  exerciseDbId: Value(exerciseDbId),
                   name: e['name'] as String,
                   sortOrder: order++,
                   sets: e['sets'] as int,
@@ -61,7 +62,7 @@ class SeedLoader {
                   reps: Value(e['reps'] as int?),
                   durationSec: Value(e['durationSec'] as int?),
                   restSec: e['restSec'] as int,
-                  unresolved: const Value(true),
+                  unresolved: Value(exerciseDbId == null),
                 ),
               );
         }

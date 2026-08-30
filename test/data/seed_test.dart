@@ -94,13 +94,13 @@ void main() {
       expect(exercises.first.restSec, 60);
     });
 
-    test('seed exercises start unresolved until M1 matching (PLAN §4.2)',
+    test('seed ships with curated catalog ids, so rows start resolved',
         () async {
       await SeedLoader.seedFromString(db, seedJson);
 
       final exercises = await db.select(db.workoutExercises).get();
-      expect(exercises.every((e) => e.unresolved), isTrue);
-      expect(exercises.every((e) => e.exerciseDbId == null), isTrue);
+      expect(exercises.every((e) => e.exerciseDbId != null), isTrue);
+      expect(exercises.every((e) => e.unresolved == false), isTrue);
     });
   });
 }

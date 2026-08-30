@@ -22,7 +22,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     super.initState();
     // First visit downloads the catalog once (PLAN §4.3).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(catalogSyncProvider.notifier).syncIfNeverSynced();
+      ref.read(catalogSyncProvider.notifier).ensureReady();
     });
   }
 
@@ -190,10 +190,10 @@ class _ExerciseTile extends StatelessWidget {
     return ListTile(
       leading: ClipRRect(
         borderRadius: BorderRadius.circular(8),
-        child: row.gifUrl == null
+        child: row.imageUrl == null
             ? const Icon(Icons.fitness_center)
             : CachedNetworkImage(
-                imageUrl: row.gifUrl!,
+                imageUrl: row.imageUrl!,
                 width: 56,
                 height: 56,
                 fit: BoxFit.cover,

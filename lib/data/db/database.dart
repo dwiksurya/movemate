@@ -30,11 +30,20 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
+        // v2: exercises_cache switched to the ExerciseDB v2 media columns.
+        // The table is a pure cache with no user data, so v1 installs simply
+        // get a fresh one.
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.deleteTable('exercises_cache');
+            await m.createTable(exercisesCache);
+          }
+        },
       );
 }
 

@@ -41,12 +41,12 @@ class ExerciseDetailScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              if (row.gifUrl != null)
+              if (row.imageUrl != null)
                 Center(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(16),
                     child: CachedNetworkImage(
-                      imageUrl: row.gifUrl!,
+                      imageUrl: row.imageUrl!,
                       height: 280,
                       fit: BoxFit.contain,
                       placeholder: (_, _) => const SizedBox(

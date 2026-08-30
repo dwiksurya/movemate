@@ -2745,10 +2745,23 @@ class $ExercisesCacheTable extends ExercisesCache
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _gifUrlMeta = const VerificationMeta('gifUrl');
+  static const VerificationMeta _imageUrlMeta = const VerificationMeta(
+    'imageUrl',
+  );
   @override
-  late final GeneratedColumn<String> gifUrl = GeneratedColumn<String>(
-    'gif_url',
+  late final GeneratedColumn<String> imageUrl = GeneratedColumn<String>(
+    'image_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _videoUrlMeta = const VerificationMeta(
+    'videoUrl',
+  );
+  @override
+  late final GeneratedColumn<String> videoUrl = GeneratedColumn<String>(
+    'video_url',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -2785,6 +2798,17 @@ class $ExercisesCacheTable extends ExercisesCache
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _overviewMeta = const VerificationMeta(
+    'overview',
+  );
+  @override
+  late final GeneratedColumn<String> overview = GeneratedColumn<String>(
+    'overview',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
     'fetchedAt',
   );
@@ -2803,10 +2827,12 @@ class $ExercisesCacheTable extends ExercisesCache
     bodyPart,
     target,
     equipment,
-    gifUrl,
+    imageUrl,
+    videoUrl,
     instructions,
     secondaryMuscles,
     tips,
+    overview,
     fetchedAt,
   ];
   @override
@@ -2852,10 +2878,16 @@ class $ExercisesCacheTable extends ExercisesCache
         equipment.isAcceptableOrUnknown(data['equipment']!, _equipmentMeta),
       );
     }
-    if (data.containsKey('gif_url')) {
+    if (data.containsKey('image_url')) {
       context.handle(
-        _gifUrlMeta,
-        gifUrl.isAcceptableOrUnknown(data['gif_url']!, _gifUrlMeta),
+        _imageUrlMeta,
+        imageUrl.isAcceptableOrUnknown(data['image_url']!, _imageUrlMeta),
+      );
+    }
+    if (data.containsKey('video_url')) {
+      context.handle(
+        _videoUrlMeta,
+        videoUrl.isAcceptableOrUnknown(data['video_url']!, _videoUrlMeta),
       );
     }
     if (data.containsKey('instructions')) {
@@ -2880,6 +2912,12 @@ class $ExercisesCacheTable extends ExercisesCache
       context.handle(
         _tipsMeta,
         tips.isAcceptableOrUnknown(data['tips']!, _tipsMeta),
+      );
+    }
+    if (data.containsKey('overview')) {
+      context.handle(
+        _overviewMeta,
+        overview.isAcceptableOrUnknown(data['overview']!, _overviewMeta),
       );
     }
     if (data.containsKey('fetched_at')) {
@@ -2919,9 +2957,13 @@ class $ExercisesCacheTable extends ExercisesCache
         DriftSqlType.string,
         data['${effectivePrefix}equipment'],
       ),
-      gifUrl: attachedDatabase.typeMapping.read(
+      imageUrl: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}gif_url'],
+        data['${effectivePrefix}image_url'],
+      ),
+      videoUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}video_url'],
       ),
       instructions: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -2934,6 +2976,10 @@ class $ExercisesCacheTable extends ExercisesCache
       tips: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}tips'],
+      ),
+      overview: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}overview'],
       ),
       fetchedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -2955,10 +3001,12 @@ class ExerciseCacheRow extends DataClass
   final String? bodyPart;
   final String? target;
   final String? equipment;
-  final String? gifUrl;
+  final String? imageUrl;
+  final String? videoUrl;
   final String? instructions;
   final String? secondaryMuscles;
   final String? tips;
+  final String? overview;
   final DateTime fetchedAt;
   const ExerciseCacheRow({
     required this.id,
@@ -2966,10 +3014,12 @@ class ExerciseCacheRow extends DataClass
     this.bodyPart,
     this.target,
     this.equipment,
-    this.gifUrl,
+    this.imageUrl,
+    this.videoUrl,
     this.instructions,
     this.secondaryMuscles,
     this.tips,
+    this.overview,
     required this.fetchedAt,
   });
   @override
@@ -2986,8 +3036,11 @@ class ExerciseCacheRow extends DataClass
     if (!nullToAbsent || equipment != null) {
       map['equipment'] = Variable<String>(equipment);
     }
-    if (!nullToAbsent || gifUrl != null) {
-      map['gif_url'] = Variable<String>(gifUrl);
+    if (!nullToAbsent || imageUrl != null) {
+      map['image_url'] = Variable<String>(imageUrl);
+    }
+    if (!nullToAbsent || videoUrl != null) {
+      map['video_url'] = Variable<String>(videoUrl);
     }
     if (!nullToAbsent || instructions != null) {
       map['instructions'] = Variable<String>(instructions);
@@ -2997,6 +3050,9 @@ class ExerciseCacheRow extends DataClass
     }
     if (!nullToAbsent || tips != null) {
       map['tips'] = Variable<String>(tips);
+    }
+    if (!nullToAbsent || overview != null) {
+      map['overview'] = Variable<String>(overview);
     }
     map['fetched_at'] = Variable<DateTime>(fetchedAt);
     return map;
@@ -3015,9 +3071,12 @@ class ExerciseCacheRow extends DataClass
       equipment: equipment == null && nullToAbsent
           ? const Value.absent()
           : Value(equipment),
-      gifUrl: gifUrl == null && nullToAbsent
+      imageUrl: imageUrl == null && nullToAbsent
           ? const Value.absent()
-          : Value(gifUrl),
+          : Value(imageUrl),
+      videoUrl: videoUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(videoUrl),
       instructions: instructions == null && nullToAbsent
           ? const Value.absent()
           : Value(instructions),
@@ -3025,6 +3084,9 @@ class ExerciseCacheRow extends DataClass
           ? const Value.absent()
           : Value(secondaryMuscles),
       tips: tips == null && nullToAbsent ? const Value.absent() : Value(tips),
+      overview: overview == null && nullToAbsent
+          ? const Value.absent()
+          : Value(overview),
       fetchedAt: Value(fetchedAt),
     );
   }
@@ -3040,10 +3102,12 @@ class ExerciseCacheRow extends DataClass
       bodyPart: serializer.fromJson<String?>(json['bodyPart']),
       target: serializer.fromJson<String?>(json['target']),
       equipment: serializer.fromJson<String?>(json['equipment']),
-      gifUrl: serializer.fromJson<String?>(json['gifUrl']),
+      imageUrl: serializer.fromJson<String?>(json['imageUrl']),
+      videoUrl: serializer.fromJson<String?>(json['videoUrl']),
       instructions: serializer.fromJson<String?>(json['instructions']),
       secondaryMuscles: serializer.fromJson<String?>(json['secondaryMuscles']),
       tips: serializer.fromJson<String?>(json['tips']),
+      overview: serializer.fromJson<String?>(json['overview']),
       fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
     );
   }
@@ -3056,10 +3120,12 @@ class ExerciseCacheRow extends DataClass
       'bodyPart': serializer.toJson<String?>(bodyPart),
       'target': serializer.toJson<String?>(target),
       'equipment': serializer.toJson<String?>(equipment),
-      'gifUrl': serializer.toJson<String?>(gifUrl),
+      'imageUrl': serializer.toJson<String?>(imageUrl),
+      'videoUrl': serializer.toJson<String?>(videoUrl),
       'instructions': serializer.toJson<String?>(instructions),
       'secondaryMuscles': serializer.toJson<String?>(secondaryMuscles),
       'tips': serializer.toJson<String?>(tips),
+      'overview': serializer.toJson<String?>(overview),
       'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
     };
   }
@@ -3070,10 +3136,12 @@ class ExerciseCacheRow extends DataClass
     Value<String?> bodyPart = const Value.absent(),
     Value<String?> target = const Value.absent(),
     Value<String?> equipment = const Value.absent(),
-    Value<String?> gifUrl = const Value.absent(),
+    Value<String?> imageUrl = const Value.absent(),
+    Value<String?> videoUrl = const Value.absent(),
     Value<String?> instructions = const Value.absent(),
     Value<String?> secondaryMuscles = const Value.absent(),
     Value<String?> tips = const Value.absent(),
+    Value<String?> overview = const Value.absent(),
     DateTime? fetchedAt,
   }) => ExerciseCacheRow(
     id: id ?? this.id,
@@ -3081,12 +3149,14 @@ class ExerciseCacheRow extends DataClass
     bodyPart: bodyPart.present ? bodyPart.value : this.bodyPart,
     target: target.present ? target.value : this.target,
     equipment: equipment.present ? equipment.value : this.equipment,
-    gifUrl: gifUrl.present ? gifUrl.value : this.gifUrl,
+    imageUrl: imageUrl.present ? imageUrl.value : this.imageUrl,
+    videoUrl: videoUrl.present ? videoUrl.value : this.videoUrl,
     instructions: instructions.present ? instructions.value : this.instructions,
     secondaryMuscles: secondaryMuscles.present
         ? secondaryMuscles.value
         : this.secondaryMuscles,
     tips: tips.present ? tips.value : this.tips,
+    overview: overview.present ? overview.value : this.overview,
     fetchedAt: fetchedAt ?? this.fetchedAt,
   );
   ExerciseCacheRow copyWithCompanion(ExercisesCacheCompanion data) {
@@ -3096,7 +3166,8 @@ class ExerciseCacheRow extends DataClass
       bodyPart: data.bodyPart.present ? data.bodyPart.value : this.bodyPart,
       target: data.target.present ? data.target.value : this.target,
       equipment: data.equipment.present ? data.equipment.value : this.equipment,
-      gifUrl: data.gifUrl.present ? data.gifUrl.value : this.gifUrl,
+      imageUrl: data.imageUrl.present ? data.imageUrl.value : this.imageUrl,
+      videoUrl: data.videoUrl.present ? data.videoUrl.value : this.videoUrl,
       instructions: data.instructions.present
           ? data.instructions.value
           : this.instructions,
@@ -3104,6 +3175,7 @@ class ExerciseCacheRow extends DataClass
           ? data.secondaryMuscles.value
           : this.secondaryMuscles,
       tips: data.tips.present ? data.tips.value : this.tips,
+      overview: data.overview.present ? data.overview.value : this.overview,
       fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
     );
   }
@@ -3116,10 +3188,12 @@ class ExerciseCacheRow extends DataClass
           ..write('bodyPart: $bodyPart, ')
           ..write('target: $target, ')
           ..write('equipment: $equipment, ')
-          ..write('gifUrl: $gifUrl, ')
+          ..write('imageUrl: $imageUrl, ')
+          ..write('videoUrl: $videoUrl, ')
           ..write('instructions: $instructions, ')
           ..write('secondaryMuscles: $secondaryMuscles, ')
           ..write('tips: $tips, ')
+          ..write('overview: $overview, ')
           ..write('fetchedAt: $fetchedAt')
           ..write(')'))
         .toString();
@@ -3132,10 +3206,12 @@ class ExerciseCacheRow extends DataClass
     bodyPart,
     target,
     equipment,
-    gifUrl,
+    imageUrl,
+    videoUrl,
     instructions,
     secondaryMuscles,
     tips,
+    overview,
     fetchedAt,
   );
   @override
@@ -3147,10 +3223,12 @@ class ExerciseCacheRow extends DataClass
           other.bodyPart == this.bodyPart &&
           other.target == this.target &&
           other.equipment == this.equipment &&
-          other.gifUrl == this.gifUrl &&
+          other.imageUrl == this.imageUrl &&
+          other.videoUrl == this.videoUrl &&
           other.instructions == this.instructions &&
           other.secondaryMuscles == this.secondaryMuscles &&
           other.tips == this.tips &&
+          other.overview == this.overview &&
           other.fetchedAt == this.fetchedAt);
 }
 
@@ -3160,10 +3238,12 @@ class ExercisesCacheCompanion extends UpdateCompanion<ExerciseCacheRow> {
   final Value<String?> bodyPart;
   final Value<String?> target;
   final Value<String?> equipment;
-  final Value<String?> gifUrl;
+  final Value<String?> imageUrl;
+  final Value<String?> videoUrl;
   final Value<String?> instructions;
   final Value<String?> secondaryMuscles;
   final Value<String?> tips;
+  final Value<String?> overview;
   final Value<DateTime> fetchedAt;
   final Value<int> rowid;
   const ExercisesCacheCompanion({
@@ -3172,10 +3252,12 @@ class ExercisesCacheCompanion extends UpdateCompanion<ExerciseCacheRow> {
     this.bodyPart = const Value.absent(),
     this.target = const Value.absent(),
     this.equipment = const Value.absent(),
-    this.gifUrl = const Value.absent(),
+    this.imageUrl = const Value.absent(),
+    this.videoUrl = const Value.absent(),
     this.instructions = const Value.absent(),
     this.secondaryMuscles = const Value.absent(),
     this.tips = const Value.absent(),
+    this.overview = const Value.absent(),
     this.fetchedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -3185,10 +3267,12 @@ class ExercisesCacheCompanion extends UpdateCompanion<ExerciseCacheRow> {
     this.bodyPart = const Value.absent(),
     this.target = const Value.absent(),
     this.equipment = const Value.absent(),
-    this.gifUrl = const Value.absent(),
+    this.imageUrl = const Value.absent(),
+    this.videoUrl = const Value.absent(),
     this.instructions = const Value.absent(),
     this.secondaryMuscles = const Value.absent(),
     this.tips = const Value.absent(),
+    this.overview = const Value.absent(),
     required DateTime fetchedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -3200,10 +3284,12 @@ class ExercisesCacheCompanion extends UpdateCompanion<ExerciseCacheRow> {
     Expression<String>? bodyPart,
     Expression<String>? target,
     Expression<String>? equipment,
-    Expression<String>? gifUrl,
+    Expression<String>? imageUrl,
+    Expression<String>? videoUrl,
     Expression<String>? instructions,
     Expression<String>? secondaryMuscles,
     Expression<String>? tips,
+    Expression<String>? overview,
     Expression<DateTime>? fetchedAt,
     Expression<int>? rowid,
   }) {
@@ -3213,10 +3299,12 @@ class ExercisesCacheCompanion extends UpdateCompanion<ExerciseCacheRow> {
       if (bodyPart != null) 'body_part': bodyPart,
       if (target != null) 'target': target,
       if (equipment != null) 'equipment': equipment,
-      if (gifUrl != null) 'gif_url': gifUrl,
+      if (imageUrl != null) 'image_url': imageUrl,
+      if (videoUrl != null) 'video_url': videoUrl,
       if (instructions != null) 'instructions': instructions,
       if (secondaryMuscles != null) 'secondary_muscles': secondaryMuscles,
       if (tips != null) 'tips': tips,
+      if (overview != null) 'overview': overview,
       if (fetchedAt != null) 'fetched_at': fetchedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -3228,10 +3316,12 @@ class ExercisesCacheCompanion extends UpdateCompanion<ExerciseCacheRow> {
     Value<String?>? bodyPart,
     Value<String?>? target,
     Value<String?>? equipment,
-    Value<String?>? gifUrl,
+    Value<String?>? imageUrl,
+    Value<String?>? videoUrl,
     Value<String?>? instructions,
     Value<String?>? secondaryMuscles,
     Value<String?>? tips,
+    Value<String?>? overview,
     Value<DateTime>? fetchedAt,
     Value<int>? rowid,
   }) {
@@ -3241,10 +3331,12 @@ class ExercisesCacheCompanion extends UpdateCompanion<ExerciseCacheRow> {
       bodyPart: bodyPart ?? this.bodyPart,
       target: target ?? this.target,
       equipment: equipment ?? this.equipment,
-      gifUrl: gifUrl ?? this.gifUrl,
+      imageUrl: imageUrl ?? this.imageUrl,
+      videoUrl: videoUrl ?? this.videoUrl,
       instructions: instructions ?? this.instructions,
       secondaryMuscles: secondaryMuscles ?? this.secondaryMuscles,
       tips: tips ?? this.tips,
+      overview: overview ?? this.overview,
       fetchedAt: fetchedAt ?? this.fetchedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -3268,8 +3360,11 @@ class ExercisesCacheCompanion extends UpdateCompanion<ExerciseCacheRow> {
     if (equipment.present) {
       map['equipment'] = Variable<String>(equipment.value);
     }
-    if (gifUrl.present) {
-      map['gif_url'] = Variable<String>(gifUrl.value);
+    if (imageUrl.present) {
+      map['image_url'] = Variable<String>(imageUrl.value);
+    }
+    if (videoUrl.present) {
+      map['video_url'] = Variable<String>(videoUrl.value);
     }
     if (instructions.present) {
       map['instructions'] = Variable<String>(instructions.value);
@@ -3279,6 +3374,9 @@ class ExercisesCacheCompanion extends UpdateCompanion<ExerciseCacheRow> {
     }
     if (tips.present) {
       map['tips'] = Variable<String>(tips.value);
+    }
+    if (overview.present) {
+      map['overview'] = Variable<String>(overview.value);
     }
     if (fetchedAt.present) {
       map['fetched_at'] = Variable<DateTime>(fetchedAt.value);
@@ -3297,10 +3395,12 @@ class ExercisesCacheCompanion extends UpdateCompanion<ExerciseCacheRow> {
           ..write('bodyPart: $bodyPart, ')
           ..write('target: $target, ')
           ..write('equipment: $equipment, ')
-          ..write('gifUrl: $gifUrl, ')
+          ..write('imageUrl: $imageUrl, ')
+          ..write('videoUrl: $videoUrl, ')
           ..write('instructions: $instructions, ')
           ..write('secondaryMuscles: $secondaryMuscles, ')
           ..write('tips: $tips, ')
+          ..write('overview: $overview, ')
           ..write('fetchedAt: $fetchedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -6294,10 +6394,12 @@ typedef $$ExercisesCacheTableCreateCompanionBuilder =
       Value<String?> bodyPart,
       Value<String?> target,
       Value<String?> equipment,
-      Value<String?> gifUrl,
+      Value<String?> imageUrl,
+      Value<String?> videoUrl,
       Value<String?> instructions,
       Value<String?> secondaryMuscles,
       Value<String?> tips,
+      Value<String?> overview,
       required DateTime fetchedAt,
       Value<int> rowid,
     });
@@ -6308,10 +6410,12 @@ typedef $$ExercisesCacheTableUpdateCompanionBuilder =
       Value<String?> bodyPart,
       Value<String?> target,
       Value<String?> equipment,
-      Value<String?> gifUrl,
+      Value<String?> imageUrl,
+      Value<String?> videoUrl,
       Value<String?> instructions,
       Value<String?> secondaryMuscles,
       Value<String?> tips,
+      Value<String?> overview,
       Value<DateTime> fetchedAt,
       Value<int> rowid,
     });
@@ -6350,8 +6454,13 @@ class $$ExercisesCacheTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get gifUrl => $composableBuilder(
-    column: $table.gifUrl,
+  ColumnFilters<String> get imageUrl => $composableBuilder(
+    column: $table.imageUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get videoUrl => $composableBuilder(
+    column: $table.videoUrl,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6367,6 +6476,11 @@ class $$ExercisesCacheTableFilterComposer
 
   ColumnFilters<String> get tips => $composableBuilder(
     column: $table.tips,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get overview => $composableBuilder(
+    column: $table.overview,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6410,8 +6524,13 @@ class $$ExercisesCacheTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get gifUrl => $composableBuilder(
-    column: $table.gifUrl,
+  ColumnOrderings<String> get imageUrl => $composableBuilder(
+    column: $table.imageUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get videoUrl => $composableBuilder(
+    column: $table.videoUrl,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6427,6 +6546,11 @@ class $$ExercisesCacheTableOrderingComposer
 
   ColumnOrderings<String> get tips => $composableBuilder(
     column: $table.tips,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get overview => $composableBuilder(
+    column: $table.overview,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6460,8 +6584,11 @@ class $$ExercisesCacheTableAnnotationComposer
   GeneratedColumn<String> get equipment =>
       $composableBuilder(column: $table.equipment, builder: (column) => column);
 
-  GeneratedColumn<String> get gifUrl =>
-      $composableBuilder(column: $table.gifUrl, builder: (column) => column);
+  GeneratedColumn<String> get imageUrl =>
+      $composableBuilder(column: $table.imageUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get videoUrl =>
+      $composableBuilder(column: $table.videoUrl, builder: (column) => column);
 
   GeneratedColumn<String> get instructions => $composableBuilder(
     column: $table.instructions,
@@ -6475,6 +6602,9 @@ class $$ExercisesCacheTableAnnotationComposer
 
   GeneratedColumn<String> get tips =>
       $composableBuilder(column: $table.tips, builder: (column) => column);
+
+  GeneratedColumn<String> get overview =>
+      $composableBuilder(column: $table.overview, builder: (column) => column);
 
   GeneratedColumn<DateTime> get fetchedAt =>
       $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
@@ -6522,10 +6652,12 @@ class $$ExercisesCacheTableTableManager
                 Value<String?> bodyPart = const Value.absent(),
                 Value<String?> target = const Value.absent(),
                 Value<String?> equipment = const Value.absent(),
-                Value<String?> gifUrl = const Value.absent(),
+                Value<String?> imageUrl = const Value.absent(),
+                Value<String?> videoUrl = const Value.absent(),
                 Value<String?> instructions = const Value.absent(),
                 Value<String?> secondaryMuscles = const Value.absent(),
                 Value<String?> tips = const Value.absent(),
+                Value<String?> overview = const Value.absent(),
                 Value<DateTime> fetchedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ExercisesCacheCompanion(
@@ -6534,10 +6666,12 @@ class $$ExercisesCacheTableTableManager
                 bodyPart: bodyPart,
                 target: target,
                 equipment: equipment,
-                gifUrl: gifUrl,
+                imageUrl: imageUrl,
+                videoUrl: videoUrl,
                 instructions: instructions,
                 secondaryMuscles: secondaryMuscles,
                 tips: tips,
+                overview: overview,
                 fetchedAt: fetchedAt,
                 rowid: rowid,
               ),
@@ -6548,10 +6682,12 @@ class $$ExercisesCacheTableTableManager
                 Value<String?> bodyPart = const Value.absent(),
                 Value<String?> target = const Value.absent(),
                 Value<String?> equipment = const Value.absent(),
-                Value<String?> gifUrl = const Value.absent(),
+                Value<String?> imageUrl = const Value.absent(),
+                Value<String?> videoUrl = const Value.absent(),
                 Value<String?> instructions = const Value.absent(),
                 Value<String?> secondaryMuscles = const Value.absent(),
                 Value<String?> tips = const Value.absent(),
+                Value<String?> overview = const Value.absent(),
                 required DateTime fetchedAt,
                 Value<int> rowid = const Value.absent(),
               }) => ExercisesCacheCompanion.insert(
@@ -6560,10 +6696,12 @@ class $$ExercisesCacheTableTableManager
                 bodyPart: bodyPart,
                 target: target,
                 equipment: equipment,
-                gifUrl: gifUrl,
+                imageUrl: imageUrl,
+                videoUrl: videoUrl,
                 instructions: instructions,
                 secondaryMuscles: secondaryMuscles,
                 tips: tips,
+                overview: overview,
                 fetchedAt: fetchedAt,
                 rowid: rowid,
               ),

@@ -17,10 +17,20 @@ class ExerciseCatalogRepository {
 
   // ------------------------------------------------------------------ sync
 
-  /// Downloads the full catalog into `exercises_cache`. Idempotent: rows are
-  /// replaced by id. Returns the number of exercises in the catalog.
+  /// Downloads the full catalog into `exercises_cache`, following the API's
+  /// cursor pagination. Idempotent: rows are replaced by id. Returns the
+  /// number of exercises synced.
   Future<int> syncCatalog() async {
-    final items = await api.listExercises();
+    final items = <CatalogExercise>[];
+    String? cursor;
+    var pages = 0;
+    while (pages < 10) {
+      final page = await api.listExercises(limit: 100, after: cursor);
+      items.addAll(page.items);
+      cursor = page.nextCursor;
+      pages++;
+      if (cursor == null || !page.hasNextPage) break;
+    }
     if (items.isEmpty) return 0;
 
     await db.transaction(() async {
@@ -193,12 +203,14 @@ extension on CatalogExercise {
         bodyPart: Value(bodyPart),
         target: Value(target),
         equipment: Value(equipment),
-        gifUrl: Value(gifUrl),
+        imageUrl: Value(imageUrl),
+        videoUrl: Value(videoUrl),
         instructions:
             Value(instructions.isEmpty ? null : instructions.join('\n')),
         secondaryMuscles: Value(
             secondaryMuscles.isEmpty ? null : jsonEncode(secondaryMuscles)),
         tips: Value(tips),
+        overview: Value(overview),
         fetchedAt: DateTime.now(),
       );
 }

@@ -45,7 +45,7 @@ PlayerStateMachine _machine(
 }) {
   return PlayerStateMachine(
     queue: queue ?? _defaultQueue(),
-    now: clock,
+    now: clock.call,
     onEvent: onEvent,
   );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/exercises/exercise_detail_screen.dart';
 import '../features/exercises/exercises_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/player/complete_screen.dart';
@@ -26,8 +27,18 @@ final routerProvider = Provider<GoRouter>((ref) {
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
-                path: '/exercises',
-                builder: (_, _) => const ExercisesScreen()),
+              path: '/exercises',
+              builder: (_, _) => const ExercisesScreen(),
+              routes: [
+                GoRoute(
+                  path: 'detail/:id',
+                  builder: (_, state) => ExerciseDetailScreen(
+                    exerciseId:
+                        Uri.decodeComponent(state.pathParameters['id']!),
+                  ),
+                ),
+              ],
+            ),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(

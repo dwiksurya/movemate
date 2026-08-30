@@ -56,6 +56,16 @@ class PlayerController extends Notifier<PlayerUiState> {
   int _lastTickStep = -1;
   int _lastTickSecond = -1;
 
+  /// Optional weight typed for the current rep-based set (PRD §37 weight
+  /// tracking); consumed by the next `setCompleted` event.
+  double? _pendingWeight;
+
+  /// Last weight used per exercise, so the field pre-fills the next set.
+  final Map<int, double> _lastWeights = {};
+
+  /// Pre-fill for the weight field on [exerciseIndex] (null = empty).
+  double? lastWeightFor(int exerciseIndex) => _lastWeights[exerciseIndex];
+
   @override
   PlayerUiState build() {
     ref.onDispose(() {
@@ -93,7 +103,8 @@ class PlayerController extends Notifier<PlayerUiState> {
 
   // ------------------------------------------------------------- actions
 
-  void completeSet() {
+  void completeSet({double? weight}) {
+    _pendingWeight = weight;
     _machine?.completeSet();
     _syncState(persist: true);
   }
@@ -138,6 +149,8 @@ class PlayerController extends Notifier<PlayerUiState> {
     _machine = null;
     _sessionId = null;
     _lastPersistedStep = -1;
+    _pendingWeight = null;
+    _lastWeights.clear();
     _feedback?.dispose();
     _feedback = null;
     ref.read(lastSessionSummaryProvider.notifier).state = null;
@@ -170,6 +183,8 @@ class PlayerController extends Notifier<PlayerUiState> {
     _lastPersistedStep = -1;
     _lastTickStep = -1;
     _lastTickSecond = -1;
+    _pendingWeight = null;
+    _lastWeights.clear();
     _feedback?.dispose();
     _feedback = PlayerFeedback(
       soundEnabled: settings.soundEnabled,
@@ -222,6 +237,9 @@ class PlayerController extends Notifier<PlayerUiState> {
       case PlayerEventType.setCompleted:
         final ws = event.workStep!;
         final sid = _sessionId;
+        final weight = _pendingWeight;
+        _pendingWeight = null;
+        if (weight != null) _lastWeights[ws.exerciseIndex] = weight;
         if (sid == null || ws.exerciseIndex >= _exerciseIds.length) return;
         unawaited(ref.read(sessionRepositoryProvider).addSetResult(
               sessionId: sid,
@@ -230,6 +248,7 @@ class PlayerController extends Notifier<PlayerUiState> {
               side: ws.side,
               reps: ws.targetReps,
               durationSec: ws.targetDurationSec,
+              weight: weight,
             ));
         _announceSetDone();
       case PlayerEventType.prepFinished:

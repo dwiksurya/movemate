@@ -167,7 +167,7 @@ class _PrepView extends StatelessWidget {
   }
 }
 
-class _WorkView extends ConsumerWidget {
+class _WorkView extends ConsumerStatefulWidget {
   final WorkStep step;
   final String? imageUrl;
   final Duration remaining;
@@ -179,7 +179,45 @@ class _WorkView extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_WorkView> createState() => _WorkViewState();
+}
+
+class _WorkViewState extends ConsumerState<_WorkView> {
+  /// Optional weight for this set (PRD §28); kept across sets of the same
+  /// exercise so the user types it once.
+  late final TextEditingController _weightController =
+      TextEditingController(text: _lastWeightText(widget.step.exerciseIndex));
+
+  String _lastWeightText(int exerciseIndex) {
+    final w = ref
+        .read(playerControllerProvider.notifier)
+        .lastWeightFor(exerciseIndex);
+    if (w == null) return '';
+    return w == w.roundToDouble() ? w.round().toString() : '$w';
+  }
+
+  @override
+  void didUpdateWidget(covariant _WorkView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Moving to another exercise pre-fills the weight last used for it.
+    if (oldWidget.step.exerciseIndex != widget.step.exerciseIndex) {
+      _weightController.text = _lastWeightText(widget.step.exerciseIndex);
+    }
+  }
+
+  @override
+  void dispose() {
+    _weightController.dispose();
+    super.dispose();
+  }
+
+  double? _parsedWeight() =>
+      double.tryParse(_weightController.text.trim().replaceAll(',', '.'));
+
+  @override
+  Widget build(BuildContext context) {
+    final step = widget.step;
+    final remaining = widget.remaining;
     final theme = Theme.of(context);
     final controller = ref.read(playerControllerProvider.notifier);
 
@@ -202,7 +240,7 @@ class _WorkView extends ConsumerWidget {
             const SizedBox(height: 8),
             Chip(label: Text(sideLabel)),
           ],
-          _ExerciseImage(imageUrl: imageUrl),
+          _ExerciseImage(imageUrl: widget.imageUrl),
           if (step.isTimed) ...[
             Text(_format(remaining), style: theme.textTheme.displayLarge),
             const SizedBox(height: 16),
@@ -220,9 +258,25 @@ class _WorkView extends ConsumerWidget {
           ] else ...[
             Text('${step.targetReps ?? 0} REPS',
                 style: theme.textTheme.displayLarge),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: 150,
+              child: TextField(
+                controller: _weightController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                textAlign: TextAlign.center,
+                decoration: const InputDecoration(
+                  labelText: 'Weight (kg)',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             FilledButton.icon(
-              onPressed: controller.completeSet,
+              onPressed: () =>
+                  controller.completeSet(weight: _parsedWeight()),
               icon: const Icon(Icons.check),
               label: Text(step.isPerSide
                   ? 'Complete ${sideLabel ?? ''}'.trim()

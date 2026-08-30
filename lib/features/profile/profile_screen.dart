@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../data/repositories/providers.dart';
 import '../../data/repositories/settings_repository.dart';
+import '../history/history_providers.dart';
 
-/// Profile tab — timer & feedback preferences for now (PRD §23/§26);
-/// statistics arrive in M4, reminders in M5.
+/// Profile tab — statistics (PRD §37), timer & feedback preferences
+/// (PRD §23/§26); reminders arrive in M5.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(playerSettingsProvider);
+    final stats = ref.watch(sessionStatsProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -23,6 +26,28 @@ class ProfileScreen extends ConsumerWidget {
           final repo = ref.read(settingsRepositoryProvider);
           return ListView(
             children: [
+              _SectionHeader('Progress'),
+              stats.maybeWhen(
+                data: (st) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      _StatCard(label: 'This Week', value: st.thisWeek),
+                      _StatCard(label: 'This Month', value: st.thisMonth),
+                      _StatCard(label: 'Total', value: st.total),
+                    ],
+                  ),
+                ),
+                orElse: () => const SizedBox.shrink(),
+              ),
+              ListTile(
+                leading: const Icon(Icons.history),
+                title: const Text('Workout history'),
+                subtitle: const Text('All past sessions and their sets'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/workouts/history'),
+              ),
+              const SizedBox(height: 8),
               _SectionHeader('Timer'),
               SwitchListTile(
                 secondary: const Icon(Icons.timer),
@@ -66,13 +91,6 @@ class ProfileScreen extends ConsumerWidget {
                     repo.setBool(SettingsRepository.vibrationEnabledKey, v),
               ),
               const SizedBox(height: 8),
-              _SectionHeader('Statistics'),
-              ListTile(
-                leading: const Icon(Icons.insights),
-                title: const Text('Workout history & progress'),
-                subtitle: const Text('Arrives in M4'),
-                enabled: false,
-              ),
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
@@ -84,6 +102,35 @@ class ProfileScreen extends ConsumerWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// One progress number (PRD §37): This Week / This Month / Total.
+class _StatCard extends StatelessWidget {
+  final String label;
+  final int value;
+
+  const _StatCard({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Card(
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            children: [
+              Text('$value',
+                  style: theme.textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.bold)),
+              Text(label, style: theme.textTheme.labelSmall),
+            ],
+          ),
+        ),
       ),
     );
   }

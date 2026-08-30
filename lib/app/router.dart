@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../features/exercises/exercise_detail_screen.dart';
 import '../features/exercises/exercises_screen.dart';
+import '../features/history/history_screen.dart';
+import '../features/history/session_detail_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/player/complete_screen.dart';
 import '../features/player/player_screen.dart';
@@ -36,6 +38,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'pick-exercise',
                     builder: (_, _) => const ExercisePickerScreen(),
+                  ),
+                  GoRoute(
+                    path: 'history',
+                    builder: (_, _) => const HistoryScreen(),
+                  ),
+                  GoRoute(
+                    path: 'history/:id',
+                    builder: (_, state) => SessionDetailScreen(
+                      sessionId: state.pathParameters['id']!,
+                    ),
                   ),
                 ]),
           ]),

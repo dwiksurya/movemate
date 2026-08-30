@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/repositories/providers.dart';
+import '../../data/repositories/session_repository.dart';
 import '../../data/repositories/workout_repository.dart';
 import '../../domain/model/models.dart';
 import '../../domain/player/duration_estimator.dart';
+import '../../shared/utils/dates.dart';
 import '../../shared/utils/weekdays.dart';
+import '../history/history_providers.dart';
 import '../player/player_controller.dart';
 
 class HomeData {
@@ -47,6 +50,8 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final home = ref.watch(homeDataProvider);
     final active = ref.watch(activeSessionProvider);
+    final progress = ref.watch(weeklyProgressProvider);
+    final history = ref.watch(historyEntriesProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('MoveMate')),
@@ -87,6 +92,18 @@ class HomeScreen extends ConsumerWidget {
               }
               return _RestDayCard(next: d.next);
             },
+          ),
+          progress.when(
+            loading: () => const SizedBox.shrink(),
+            error: (_, _) => const SizedBox.shrink(),
+            data: (p) => _WeeklyProgressCard(progress: p),
+          ),
+          history.when(
+            loading: () => const SizedBox.shrink(),
+            error: (_, _) => const SizedBox.shrink(),
+            data: (entries) => entries.isEmpty
+                ? const SizedBox.shrink()
+                : _RecentWorkoutCard(entry: entries.first),
           ),
         ],
       ),
@@ -188,6 +205,111 @@ class _RestDayCard extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// THIS WEEK strip (PRD §6): ✓ for days with a completed session, — for the
+/// rest, plus the completed/scheduled ratio.
+class _WeeklyProgressCard extends StatelessWidget {
+  final WeeklyProgress progress;
+
+  const _WeeklyProgressCard({required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final done = progress.completedWeekdays;
+    final scheduled = progress.scheduledWeekdays;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('THIS WEEK',
+                style: theme.textTheme.labelSmall
+                    ?.copyWith(color: theme.colorScheme.primary)),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (var day = 1; day <= 7; day++)
+                  Column(
+                    children: [
+                      Text(
+                        day.weekdayAbbrev,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontWeight: scheduled.contains(day)
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                          color: done.contains(day)
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        done.contains(day) ? '✓' : '—',
+                        style: TextStyle(
+                          color: done.contains(day)
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '${progress.completedOfScheduled} / '
+              '${progress.scheduledCount} workouts',
+              style: theme.textTheme.titleSmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Last completed workout (PRD §6) — tap opens the session detail.
+class _RecentWorkoutCard extends StatelessWidget {
+  final HistoryEntry entry;
+
+  const _RecentWorkoutCard({required this.entry});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => context.push('/workouts/history/${entry.sessionId}'),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('RECENT WORKOUT',
+                  style: theme.textTheme.labelSmall
+                      ?.copyWith(color: theme.colorScheme.primary)),
+              const SizedBox(height: 8),
+              Text(entry.workoutName, style: theme.textTheme.titleLarge),
+              Text(historyDateLabel(entry.startedAt),
+                  style: theme.textTheme.bodySmall),
+              const SizedBox(height: 8),
+              Text(
+                '${(entry.durationSec / 60).round()} min • '
+                '${entry.exercisesCount} exercises • ${entry.setsCount} sets',
+                style: theme.textTheme.bodyMedium,
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -15,6 +15,7 @@ class Workout {
   final String id;
   final String name;
   final String? description;
+  final String? notes;
   final bool isDefault;
 
   /// Scheduled weekdays, 1 = Monday .. 7 = Sunday.
@@ -24,6 +25,7 @@ class Workout {
     required this.id,
     required this.name,
     this.description,
+    this.notes,
     required this.isDefault,
     required this.weekdays,
   });

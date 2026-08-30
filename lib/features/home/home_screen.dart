@@ -6,17 +6,8 @@ import '../../data/repositories/providers.dart';
 import '../../data/repositories/workout_repository.dart';
 import '../../domain/model/models.dart';
 import '../../domain/player/duration_estimator.dart';
+import '../../shared/utils/weekdays.dart';
 import '../player/player_controller.dart';
-
-const _weekdayNames = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
 
 class HomeData {
   final WorkoutWithExercises? today;
@@ -26,19 +17,27 @@ class HomeData {
   const HomeData({this.today, this.next, this.estimatedSeconds = 0});
 }
 
-final homeDataProvider = FutureProvider.autoDispose<HomeData>((ref) async {
+/// Re-emits whenever the schedule or workouts change so edits in the Workouts
+/// tab are reflected immediately (DoD M2: Drift stream reaktif).
+final homeDataProvider = StreamProvider.autoDispose<HomeData>((ref) async* {
   // Never query before the default program exists (PRD §43).
   await ref.watch(seedProvider.future);
 
   final repo = ref.watch(workoutRepositoryProvider);
-  final today = await repo.findWorkoutForWeekday(DateTime.now().weekday);
-  if (today != null) {
-    return HomeData(
-      today: today,
-      estimatedSeconds: DurationEstimator.estimateWorkoutSeconds(today.exercises),
-    );
+  final weekday = DateTime.now().weekday;
+
+  await for (final _ in repo.watchSchedule()) {
+    final today = await repo.findWorkoutForWeekday(weekday);
+    if (today != null) {
+      yield HomeData(
+        today: today,
+        estimatedSeconds:
+            DurationEstimator.estimateWorkoutSeconds(today.exercises),
+      );
+    } else {
+      yield HomeData(next: await repo.findNextWorkout(weekday));
+    }
   }
-  return HomeData(next: await repo.findNextWorkout(DateTime.now().weekday));
 });
 
 class HomeScreen extends ConsumerWidget {
@@ -178,13 +177,13 @@ class _RestDayCard extends StatelessWidget {
                 style: theme.textTheme.labelSmall
                     ?.copyWith(color: theme.colorScheme.primary)),
             const SizedBox(height: 8),
-            Text('No workout scheduled today.',
+            Text('Recovery is part of the workout.',
                 style: theme.textTheme.bodyLarge),
             if (next != null) ...[
               const SizedBox(height: 16),
               Text('Next workout', style: theme.textTheme.labelSmall),
               Text(
-                '${next!.name} — ${_weekdayNames[next!.weekdays.first - 1]}',
+                '${next!.name} — ${weekdayNames[next!.weekdays.first - 1]}',
                 style: theme.textTheme.titleMedium,
               ),
             ],

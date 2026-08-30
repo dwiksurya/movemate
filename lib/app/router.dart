@@ -8,6 +8,8 @@ import '../features/home/home_screen.dart';
 import '../features/player/complete_screen.dart';
 import '../features/player/player_screen.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/workouts/exercise_picker_screen.dart';
+import '../features/workouts/workout_edit_screen.dart';
 import '../features/workouts/workouts_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -23,7 +25,19 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(
                 path: '/workouts',
-                builder: (_, _) => const WorkoutsScreen()),
+                builder: (_, _) => const WorkoutsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'edit/:id',
+                    builder: (_, state) => WorkoutEditScreen(
+                      workoutId: state.pathParameters['id']!,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'pick-exercise',
+                    builder: (_, _) => const ExercisePickerScreen(),
+                  ),
+                ]),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
